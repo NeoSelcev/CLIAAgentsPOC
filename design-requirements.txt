@@ -1,0 +1,768 @@
+================================================================================
+                        SOFTWARE DESIGN DOCUMENT (SDD)
+                        MODERN TODO LIST APPLICATION
+                                Version 1.0
+================================================================================
+
+Document Information
+--------------------
+Project Name:        Modern Todo List Application
+Document Version:    1.0
+Date:               December 12, 2024
+Author:             CLI Agents POC Team
+Status:             Approved - Ready for Development
+
+
+================================================================================
+1. EXECUTIVE SUMMARY
+================================================================================
+
+1.1 Project Overview
+--------------------
+The Modern Todo List Application is a full-stack web application designed to 
+demonstrate professional multi-agent development workflows. It provides users 
+with an intuitive interface to manage their daily tasks efficiently.
+
+1.2 Purpose
+-----------
+- Demonstrate enterprise-grade software development practices
+- Showcase multi-agent collaboration using GitHub Copilot CLI
+- Deliver a production-quality todo management system
+- Provide a proof-of-concept for team-based AI-assisted development
+
+1.3 Scope
+---------
+IN SCOPE:
+  ✓ Task CRUD operations (Create, Read, Update, Delete)
+  ✓ Task filtering and search functionality
+  ✓ Tag/category management
+  ✓ Responsive, modern UI
+  ✓ RESTful API backend
+  ✓ Comprehensive testing suite
+  ✓ Complete technical documentation
+
+OUT OF SCOPE (Future Enhancements):
+  ✗ User authentication and authorization
+  ✗ Multi-user support and collaboration
+  ✗ Cloud deployment and hosting
+  ✗ Real-time synchronization
+  ✗ Mobile applications
+  ✗ Email notifications
+
+
+================================================================================
+2. TECHNOLOGY STACK
+================================================================================
+
+2.1 Frontend
+------------
+- Framework:         Angular 17+ (latest stable)
+- Language:          TypeScript 5.x
+- Styling:           SCSS + Angular Material or Bootstrap 5
+- State Management:  RxJS Observables
+- HTTP Client:       Angular HttpClient
+- Build Tool:        Angular CLI
+
+2.2 Backend
+-----------
+- Runtime:           Node.js 18+ LTS
+- Framework:         Express.js 4.x
+- Language:          TypeScript 5.x
+- Database:          SQLite 3.x
+- ORM:               None (raw SQL queries for simplicity)
+- Validation:        Express-validator
+- Logging:           Morgan + Winston (optional)
+
+2.3 Development Tools
+---------------------
+- Version Control:   Git
+- Testing Backend:   Jest + Supertest
+- Testing Frontend:  Jasmine + Karma
+- API Testing:       Postman/curl
+- Code Quality:      ESLint + Prettier
+- Package Manager:   npm
+
+
+================================================================================
+3. BUSINESS REQUIREMENTS
+================================================================================
+
+3.1 User Stories
+----------------
+
+US-001: Add New Todo
+Priority: HIGH
+As a user
+I want to create a new todo item with title, description, due date, and tags
+So that I can track tasks I need to complete
+
+Acceptance Criteria:
+- User can enter todo title (required, max 200 chars)
+- User can enter optional description (max 1000 chars)
+- User can set optional due date
+- User can add multiple tags (comma-separated)
+- Form validates input before submission
+- Success message displayed after creation
+- New todo appears in the list immediately
+
+---
+
+US-002: View All Todos
+Priority: HIGH
+As a user
+I want to see a list of all my todos
+So that I can review what tasks I have
+
+Acceptance Criteria:
+- Todos displayed in a clean, organized list
+- Each todo shows: title, status, due date, tags
+- List is sorted by creation date (newest first) by default
+- Empty state message when no todos exist
+- Loading indicator while fetching data
+
+---
+
+US-003: Edit Existing Todo
+Priority: HIGH
+As a user
+I want to edit a todo item
+So that I can update task details as they change
+
+Acceptance Criteria:
+- User can click "Edit" button on any todo
+- Form pre-fills with existing data
+- User can modify any field
+- Changes saved to database
+- Updated todo reflects changes immediately
+- Cancel option available
+
+---
+
+US-004: Delete Todo
+Priority: HIGH
+As a user
+I want to delete a todo item
+So that I can remove completed or irrelevant tasks
+
+Acceptance Criteria:
+- Delete button available on each todo
+- Confirmation prompt before deletion
+- Todo removed from database
+- Todo removed from UI immediately
+- Success message displayed
+
+---
+
+US-005: Mark Todo Complete/Incomplete
+Priority: HIGH
+As a user
+I want to toggle todo completion status
+So that I can track which tasks are done
+
+Acceptance Criteria:
+- Checkbox/toggle available on each todo
+- Clicking toggles status immediately
+- Completed todos have visual distinction (strikethrough, different color)
+- Status persists in database
+- No page reload required
+
+---
+
+US-006: Filter Todos by Status
+Priority: MEDIUM
+As a user
+I want to filter todos by status (All/Active/Completed)
+So that I can focus on relevant tasks
+
+Acceptance Criteria:
+- Filter buttons: "All", "Active", "Completed"
+- Clicking filter updates displayed todos
+- Active filter visually highlighted
+- Filter state persists during session
+- Counter shows number of items in each category
+
+---
+
+US-007: Search Todos
+Priority: MEDIUM
+As a user
+I want to search todos by keyword
+So that I can quickly find specific tasks
+
+Acceptance Criteria:
+- Search input field visible at top
+- Search matches title, description, and tags
+- Results update as user types (debounced)
+- Search is case-insensitive
+- Clear search button available
+- Shows "No results" message when appropriate
+
+---
+
+US-008: Manage Tags
+Priority: LOW
+As a user
+I want to organize todos with tags
+So that I can categorize related tasks
+
+Acceptance Criteria:
+- Tags displayed as colored badges on todos
+- User can add multiple tags when creating/editing
+- Tags are clickable (shows all todos with that tag)
+- Tag autocomplete suggests existing tags
+- Visual distinction between different tags
+
+
+================================================================================
+4. TECHNICAL ARCHITECTURE
+================================================================================
+
+4.1 System Architecture
+-----------------------
+
+┌─────────────────┐         ┌─────────────────┐         ┌─────────────────┐
+│                 │         │                 │         │                 │
+│  Angular        │◄───────►│  Express API    │◄───────►│  SQLite DB      │
+│  Frontend       │  HTTP   │  Backend        │   SQL   │  (todos.db)     │
+│  (Port 4200)    │  REST   │  (Port 3000)    │         │                 │
+│                 │         │                 │         │                 │
+└─────────────────┘         └─────────────────┘         └─────────────────┘
+     │                            │
+     │                            │
+     ▼                            ▼
+┌─────────────────┐         ┌─────────────────┐
+│  Components     │         │  Routes         │
+│  Services       │         │  Controllers    │
+│  Models         │         │  Models         │
+└─────────────────┘         └─────────────────┘
+
+
+4.2 Frontend Architecture (Angular)
+------------------------------------
+
+Project Structure:
+frontend/
+├── src/
+│   ├── app/
+│   │   ├── components/
+│   │   │   ├── todo-list/
+│   │   │   │   ├── todo-list.component.ts
+│   │   │   │   ├── todo-list.component.html
+│   │   │   │   ├── todo-list.component.scss
+│   │   │   │   └── todo-list.component.spec.ts
+│   │   │   ├── todo-item/
+│   │   │   ├── todo-form/
+│   │   │   ├── filter-bar/
+│   │   │   └── search-bar/
+│   │   ├── services/
+│   │   │   ├── todo.service.ts
+│   │   │   └── todo.service.spec.ts
+│   │   ├── models/
+│   │   │   └── todo.model.ts
+│   │   ├── app.component.ts
+│   │   └── app.routes.ts
+│   ├── assets/
+│   ├── styles.scss
+│   └── index.html
+└── package.json
+
+Key Components:
+- TodoListComponent: Main container, displays all todos
+- TodoItemComponent: Individual todo card with actions
+- TodoFormComponent: Reusable form for add/edit
+- FilterBarComponent: Status filter buttons
+- SearchBarComponent: Search input with debounce
+
+Services:
+- TodoService: HTTP calls to backend API
+  - getTodos(): Observable<Todo[]>
+  - getTodoById(id): Observable<Todo>
+  - createTodo(todo): Observable<Todo>
+  - updateTodo(id, todo): Observable<Todo>
+  - deleteTodo(id): Observable<void>
+  - searchTodos(query): Observable<Todo[]>
+
+
+4.3 Backend Architecture (Express)
+-----------------------------------
+
+Project Structure:
+backend/
+├── src/
+│   ├── routes/
+│   │   └── todos.routes.ts
+│   ├── controllers/
+│   │   └── todos.controller.ts
+│   ├── models/
+│   │   └── todo.model.ts
+│   ├── database/
+│   │   ├── db.ts
+│   │   └── init.sql
+│   ├── middleware/
+│   │   ├── errorHandler.ts
+│   │   └── validator.ts
+│   ├── types/
+│   │   └── todo.types.ts
+│   └── server.ts
+├── tests/
+│   └── todos.test.ts
+└── package.json
+
+Key Modules:
+- server.ts: Express app configuration
+- todos.routes.ts: API endpoint definitions
+- todos.controller.ts: Business logic
+- db.ts: Database connection and query helpers
+
+
+4.4 Database Schema
+-------------------
+
+Table: todos
+-----------
+Column Name     | Type          | Constraints                  | Description
+----------------|---------------|------------------------------|------------------
+id              | INTEGER       | PRIMARY KEY AUTOINCREMENT    | Unique identifier
+title           | TEXT          | NOT NULL                     | Todo title
+description     | TEXT          | NULL                         | Detailed description
+completed       | INTEGER       | NOT NULL DEFAULT 0           | 0=incomplete, 1=complete
+created_at      | TEXT          | NOT NULL                     | ISO timestamp
+updated_at      | TEXT          | NOT NULL                     | ISO timestamp
+due_date        | TEXT          | NULL                         | ISO timestamp
+tags            | TEXT          | NULL                         | JSON array string
+
+Indexes:
+- PRIMARY KEY on id
+- INDEX on completed for filtering
+- INDEX on created_at for sorting
+
+Sample Data:
+{
+  "id": 1,
+  "title": "Complete project documentation",
+  "description": "Write comprehensive README and API docs",
+  "completed": 0,
+  "created_at": "2024-12-12T10:30:00.000Z",
+  "updated_at": "2024-12-12T10:30:00.000Z",
+  "due_date": "2024-12-20T23:59:59.000Z",
+  "tags": "[\"work\", \"documentation\", \"urgent\"]"
+}
+
+
+================================================================================
+5. API SPECIFICATION
+================================================================================
+
+5.1 Base URL
+------------
+Development: http://localhost:3000
+Production:  TBD
+
+5.2 Endpoints
+-------------
+
+5.2.1 GET /api/todos
+Description: Retrieve all todos
+Query Parameters:
+  - status (optional): "all" | "active" | "completed"
+  - search (optional): string (search in title, description, tags)
+Response: 200 OK
+{
+  "success": true,
+  "data": [
+    {
+      "id": 1,
+      "title": "Sample Todo",
+      "description": "Description here",
+      "completed": false,
+      "created_at": "2024-12-12T10:30:00.000Z",
+      "updated_at": "2024-12-12T10:30:00.000Z",
+      "due_date": "2024-12-20T23:59:59.000Z",
+      "tags": ["work", "urgent"]
+    }
+  ],
+  "count": 1
+}
+
+---
+
+5.2.2 GET /api/todos/:id
+Description: Retrieve a single todo by ID
+Path Parameters:
+  - id (required): integer
+Response: 200 OK
+{
+  "success": true,
+  "data": { /* todo object */ }
+}
+Error: 404 Not Found
+{
+  "success": false,
+  "error": "Todo not found"
+}
+
+---
+
+5.2.3 POST /api/todos
+Description: Create a new todo
+Request Body:
+{
+  "title": "New Todo",           // required, max 200 chars
+  "description": "Details",      // optional, max 1000 chars
+  "due_date": "2024-12-20",     // optional, ISO date
+  "tags": ["work", "urgent"]    // optional, array of strings
+}
+Response: 201 Created
+{
+  "success": true,
+  "data": { /* created todo object */ }
+}
+Error: 400 Bad Request
+{
+  "success": false,
+  "errors": [
+    { "field": "title", "message": "Title is required" }
+  ]
+}
+
+---
+
+5.2.4 PUT /api/todos/:id
+Description: Update an existing todo
+Path Parameters:
+  - id (required): integer
+Request Body: (all fields optional)
+{
+  "title": "Updated Title",
+  "description": "Updated description",
+  "completed": true,
+  "due_date": "2024-12-25",
+  "tags": ["work", "completed"]
+}
+Response: 200 OK
+{
+  "success": true,
+  "data": { /* updated todo object */ }
+}
+Error: 404 Not Found / 400 Bad Request
+
+---
+
+5.2.5 DELETE /api/todos/:id
+Description: Delete a todo
+Path Parameters:
+  - id (required): integer
+Response: 200 OK
+{
+  "success": true,
+  "message": "Todo deleted successfully"
+}
+Error: 404 Not Found
+
+---
+
+5.2.6 GET /api/todos/search?q={query}
+Description: Search todos by keyword
+Query Parameters:
+  - q (required): string (min 1 char)
+Response: 200 OK
+{
+  "success": true,
+  "data": [ /* matching todos */ ],
+  "count": 5
+}
+
+
+================================================================================
+6. UI/UX DESIGN GUIDELINES
+================================================================================
+
+6.1 Layout
+----------
+- Clean, modern, minimalist design
+- Mobile-first responsive design
+- Maximum content width: 1200px
+- Centered layout with padding
+
+6.2 Color Scheme (Suggested)
+-----------------------------
+- Primary:      #3f51b5 (Indigo)
+- Accent:       #ff4081 (Pink)
+- Success:      #4caf50 (Green)
+- Warning:      #ff9800 (Orange)
+- Error:        #f44336 (Red)
+- Background:   #fafafa (Light Gray)
+- Text:         #212121 (Dark Gray)
+
+6.3 Component Specifications
+-----------------------------
+
+Header:
+- App title "My Todo List"
+- Search bar (right side)
+- Add new todo button (prominent)
+
+Filter Bar:
+- Three buttons: All / Active / Completed
+- Active filter highlighted
+- Badge showing count for each
+
+Todo Item:
+- Checkbox (left) - toggle completion
+- Title (bold) - click to expand
+- Tags (colored badges)
+- Due date (with icon)
+- Action buttons: Edit, Delete (right side)
+- Completed items: strikethrough, muted color
+
+Add/Edit Form:
+- Modal or slide-in panel
+- Fields: Title*, Description, Due Date, Tags
+- Cancel and Save buttons
+- Form validation with error messages
+
+Empty State:
+- Friendly message: "No todos yet! Create one to get started."
+- Large "Add Todo" button
+- Optional illustration/icon
+
+6.4 Interactions
+----------------
+- Smooth transitions and animations
+- Loading spinners for async operations
+- Toast notifications for success/error
+- Confirmation dialogs for destructive actions
+- Keyboard shortcuts (optional):
+  - Ctrl+N: New todo
+  - Ctrl+F: Focus search
+  - Escape: Close modal
+
+
+================================================================================
+7. DEVELOPMENT MILESTONES
+================================================================================
+
+7.1 Sprint 1: Foundation
+----------------------------------
+Duration: 3-4 hours
+Goal: Set up project infrastructure
+
+Backend Tasks:
+☐ Initialize Node.js project with TypeScript
+☐ Set up Express server
+☐ Create SQLite database connection
+☐ Define database schema and create tables
+☐ Implement database initialization script
+☐ Add sample seed data
+
+Frontend Tasks:
+☐ Initialize Angular project
+☐ Set up routing
+☐ Configure development environment
+☐ Create basic project structure
+☐ Add UI framework (Material/Bootstrap)
+
+DevOps Tasks:
+☐ Set up Git repository
+☐ Create .gitignore files
+☐ Initialize testing frameworks
+☐ Configure ESLint and Prettier
+
+Deliverables:
+✓ Backend server runs on localhost:3000
+✓ Frontend runs on localhost:4200
+✓ Database created with schema
+✓ Project structure established
+
+---
+
+7.2 Sprint 2: Core CRUD Operations
+----------------------------------------------
+Duration: 4-5 hours
+Goal: Implement basic todo management
+
+Backend Tasks:
+☐ Implement GET /api/todos endpoint
+☐ Implement GET /api/todos/:id endpoint
+☐ Implement POST /api/todos endpoint
+☐ Implement PUT /api/todos/:id endpoint
+☐ Implement DELETE /api/todos/:id endpoint
+☐ Add input validation
+☐ Add error handling middleware
+☐ Write unit tests for endpoints
+
+Frontend Tasks:
+☐ Create TodoService with HTTP methods
+☐ Create TodoListComponent
+☐ Create TodoItemComponent
+☐ Create TodoFormComponent (add/edit)
+☐ Implement create todo functionality
+☐ Implement edit todo functionality
+☐ Implement delete todo functionality
+☐ Implement toggle completion
+☐ Add loading states and error handling
+
+Testing Tasks:
+☐ API integration tests
+☐ Component unit tests
+☐ Service unit tests
+
+Deliverables:
+✓ All CRUD operations working end-to-end
+✓ Data persists in database
+✓ UI updates reactively
+✓ Tests passing
+
+---
+
+7.3 Sprint 3: Advanced Features
+-----------------------------------------
+Duration: 3-4 hours
+Goal: Add filtering, search, and polish
+
+Backend Tasks:
+☐ Implement search endpoint with query
+☐ Add filtering by status
+☐ Optimize database queries
+☐ Add request logging
+
+Frontend Tasks:
+☐ Create SearchBarComponent
+☐ Create FilterBarComponent
+☐ Implement search with debounce
+☐ Implement status filtering
+☐ Add sorting options
+☐ Implement tag management
+☐ Add animations and transitions
+☐ Polish UI styling
+☐ Add empty states
+☐ Add confirmation dialogs
+
+Testing Tasks:
+☐ Search functionality tests
+☐ Filter functionality tests
+☐ End-to-end user flow tests
+
+Deliverables:
+✓ Search working with instant results
+✓ Filters working correctly
+✓ Polished, production-ready UI
+✓ All tests passing
+
+---
+
+7.4 Sprint 4: Quality Assurance & Documentation
+-----------------------------------------------------------
+Duration: 2-3 hours
+Goal: Ensure production quality
+
+Quality Tasks:
+☐ Code review by senior developer
+☐ Performance optimization
+☐ Accessibility audit (ARIA labels, keyboard nav)
+☐ Cross-browser testing
+☐ Mobile responsiveness testing
+☐ Security review (input sanitization)
+☐ Error scenario testing
+
+Documentation Tasks:
+☐ Complete API documentation
+☐ Write README.md with setup instructions
+☐ Create user guide
+☐ Document code with comments
+☐ Create architecture diagrams
+☐ Write deployment guide
+
+Final Tasks:
+☐ Bug fixes
+☐ Code cleanup
+☐ Final testing
+☐ Demo preparation
+
+Deliverables:
+✓ Production-ready application
+✓ Complete documentation
+✓ All tests passing (100% critical paths)
+✓ Demo-ready presentation
+
+
+================================================================================
+8. QUALITY ASSURANCE
+================================================================================
+
+8.1 Testing Strategy
+--------------------
+
+Unit Tests:
+- Backend: Test individual functions and endpoints
+- Frontend: Test components and services in isolation
+- Coverage target: 80% minimum
+
+Integration Tests:
+- Test API endpoints with database
+- Test frontend-backend integration
+- Test complete user workflows
+
+Test Scenarios:
+☐ Create todo with valid data
+☐ Create todo with invalid data (validation)
+☐ Edit todo
+☐ Delete todo with confirmation
+☐ Toggle completion status
+☐ Filter todos by status
+☐ Search todos by keyword
+☐ Handle empty states
+☐ Handle server errors
+☐ Handle network failures
+
+8.2 Code Quality Standards
+---------------------------
+- TypeScript strict mode enabled
+- ESLint with recommended rules
+- Prettier for code formatting
+- No console.log in production code
+- Meaningful variable and function names
+- Comments for complex logic
+- Error handling for all async operations
+
+8.3 Performance Criteria
+-------------------------
+- API response time < 200ms
+- Initial page load < 2 seconds
+- Smooth animations (60fps)
+- No memory leaks
+- Efficient database queries
+
+
+================================================================================
+9. SUCCESS CRITERIA
+================================================================================
+
+Technical Success:
+✓ All CRUD operations working end-to-end
+✓ Search and filtering functional
+✓ Modern, responsive UI
+✓ Test coverage > 80%
+✓ Clean, documented code
+✓ All agents completed assigned tasks
+
+Learning Success:
+✓ Human can create agents independently
+✓ Human understands orchestration patterns
+✓ Human can explain workflow to others
+✓ Process is documented and repeatable
+
+Business Success:
+✓ Management sees clear productivity gains
+✓ Code quality meets professional standards
+✓ Team collaboration demonstrated effectively
+✓ ROI on learning investment is evident
+✓ Scalable approach for real projects
+
+
+================================================================================
+END OF DOCUMENT
+================================================================================
+Document Version: 1.0
+Last Updated: December 12, 2024
+Status: Approved for Development
